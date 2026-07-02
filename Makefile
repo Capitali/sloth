@@ -214,6 +214,7 @@ TEST_SRCS = tests/main_test.c          \
             tests/test_arp.c           \
             tests/test_pcap_write.c    \
             tests/test_iface_graph.c   \
+            tests/test_iface_hidden.c  \
             tests/test_geo.c           \
             src/geo.c                  \
             src/pcap_write.c           \

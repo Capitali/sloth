@@ -36,7 +36,15 @@ eth.
 | `↑`/`↓` | Navigate |
 | `Enter` | Open detail panel (sparkline graph, errors, drops) |
 | `m`     | Mark this iface as the probe-capture iface |
-| `t`     | Toggle iface visibility |
+| `t`     | De-select ("hide") this iface — toggle |
+
+### De-selecting interfaces
+
+`t` elects an interface out of the display. Hidden interfaces are marked
+`(hidden)` here (so you can toggle them back) and are **excluded from the
+dashboard interface band** — use it to drop noise like `lo`, `docker0`,
+or `veth*` so the dashboard shows only the interfaces you care about. The
+election is in-memory for the session (not persisted).
 
 ## What's normal
 

@@ -10,6 +10,7 @@
 #include "tui.h"
 #include "views/dashboard.h"
 #include "views/dashboard_internal.h"
+#include "views/iface.h"
 #include "bandwidth.h"
 #include "ip_color.h"
 #include "ip_owner.h"
@@ -47,17 +48,19 @@ void draw_iface_band(const sloth_state_t *s, int y0, int h, int x0, int w) {
     if (end_x < x0 + w)
         clipline(y0 + 1, end_x, x0 + w - end_x, "");
 
-    int rows = h - 2;
-    int n    = s->iface_count < rows ? s->iface_count : rows;
-    for (int i = 0; i < n; i++) {
+    int rows  = h - 2;
+    int drawn = 0;
+    for (int i = 0; i < s->iface_count && drawn < rows; i++) {
         const iface_stat_t *I = &s->ifaces[i];
+        if (iface_is_hidden(s, I->name)) continue;   /* de-selected → excluded */
         char rxr[16], txr[16], rxt[16], txt[16];
         bw_fmt_rate(I->rx_rate, rxr, sizeof(rxr));
         bw_fmt_rate(I->tx_rate, txr, sizeof(txr));
         fmt_bytes(I->rx_bytes, rxt, sizeof(rxt));
         fmt_bytes(I->tx_bytes, txt, sizeof(txt));
 
-        int y = y0 + 2 + i;
+        int y = y0 + 2 + drawn;
+        drawn++;
         attrset(COLOR_PAIR(CP_NORMAL));
         clipline(y, x0, IFACE_FIXED_W,
                  "  %-8.8s  %10s  %10s  %10s  %10s",
@@ -82,7 +85,7 @@ void draw_iface_band(const sloth_state_t *s, int y0, int h, int x0, int w) {
         }
     }
     /* erase any unused iface rows so prior frames don't leak through */
-    for (int i = n; i < rows; i++) {
+    for (int i = drawn; i < rows; i++) {
         attrset(COLOR_PAIR(CP_NORMAL));
         clipline(y0 + 2 + i, x0, w, "");
     }
