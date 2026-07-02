@@ -49,6 +49,7 @@
 #include "ndp_snoop.h"
 #include "smb_snoop.h"
 #include "cleartext_snoop.h"
+#include "report.h"
 #include "kerb_snoop.h"
 #include "ldap_snoop.h"
 #include "bgp_snoop.h"
@@ -320,6 +321,9 @@ static void print_usage(const char *argv0) {
             "                     syslog = RFC 5424 (PRI 134 local0.info,\n"
             "                              SD-ID sloth@32473; MSG carries\n"
             "                              the original JSON for fidelity).\n"
+            "  --report FILE      on exit, write a Markdown security-posture\n"
+            "                     report (alerts + ATT&CK, asset risk, cleartext\n"
+            "                     credential exposure) to FILE\n"
             "  --refresh-ms N     dashboard refresh interval, milliseconds.\n"
             "                     Default 250 (~4 Hz). Floor 50ms — sub-50ms\n"
             "                     burns CPU without visible gain on a terminal.\n"
@@ -337,6 +341,7 @@ int main(int argc, char **argv) {
     const char *pcap_dir    = NULL;
     const char *eapol_dir   = NULL;
     const char *data_socket = NULL;
+    const char *report_path = NULL;
     int         refresh_ms  = 0;        /* 0 = use POLL_MS default */
     for (int i = 1; i < argc; i++) {
         if ((!strcmp(argv[i], "-o") || !strcmp(argv[i], "--out")) && i + 1 < argc) {
@@ -355,6 +360,8 @@ int main(int argc, char **argv) {
             } else {
                 data_socket = "tcp:127.0.0.1:8765";
             }
+        } else if (!strcmp(argv[i], "--report") && i + 1 < argc) {
+            report_path = argv[++i];
         } else if (!strcmp(argv[i], "--refresh-ms") && i + 1 < argc) {
             char *endp = NULL;
             long v = strtol(argv[++i], &endp, 10);
@@ -428,6 +435,20 @@ int main(int argc, char **argv) {
     }
 
     tui_cleanup();
+
+    /* Write the end-of-session posture report, if requested, while the
+     * accumulated state is still valid. */
+    if (report_path) {
+        FILE *rf = fopen(report_path, "w");
+        if (rf) {
+            report_write(&g_state, rf);
+            fclose(rf);
+            fprintf(stderr, "sloth: posture report written to %s\n", report_path);
+        } else {
+            fprintf(stderr, "sloth: could not write report %s\n", report_path);
+        }
+    }
+
 #ifdef WITH_PCAP
     probe_stop();
     capture_stop();

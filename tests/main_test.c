@@ -50,6 +50,7 @@ void run_md5_tests(void);
 void run_sha256_tests(void);
 void run_cleartext_snoop_tests(void);
 void run_attack_map_tests(void);
+void run_report_tests(void);
 void run_devices_tests(void);
 void run_beacon_detect_tests(void);
 void run_jsonl_tests(void);
@@ -129,6 +130,7 @@ int main(void) {
     run_sha256_tests();
     run_cleartext_snoop_tests();
     run_attack_map_tests();
+    run_report_tests();
     run_devices_tests();
     run_beacon_detect_tests();
     run_jsonl_tests();
