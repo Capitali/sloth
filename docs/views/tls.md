@@ -21,21 +21,35 @@ is plaintext. Sloth pulls out:
 ## What sloth captures
 
 Per entry: src, dst, host (SNI), version (`TLS 1.3` / `1.2` / `1.1` /
-`1.0` / unknown), and the 32-char hex JA3. GREASE values (RFC 8701) are
-filtered out of the JA3 inputs so the hash stays stable across browser
-restarts.
+`1.0` / unknown), the 32-char hex JA3, and the
+[JA4](https://github.com/FoxIO-LLC/ja4) client fingerprint. GREASE values
+(RFC 8701) are filtered out of both fingerprints so they stay stable
+across browser restarts.
+
+JA4 is the modern successor to JA3: it sorts the cipher and extension
+lists (so it survives the extension-order randomisation Chrome/Firefox
+now do), and folds in the SNI-present flag, cipher/extension counts, ALPN
+and signature algorithms. Format `a_b_c`, e.g. `t13d1516h2_8daaf6152771_e5627efa2ab1`:
+
+- `a` — `t` (TLS/TCP), TLS version (`13`), SNI present (`d`) or not (`i`),
+  cipher count, extension count, first ALPN (`h2`).
+- `b` — SHA-256 (first 12 hex) of the sorted cipher list.
+- `c` — SHA-256 (first 12 hex) of the sorted extensions + signature algorithms.
+
+The JSONL log emits the full JA4 (`"ja4"` key) for lookup against public
+JA4 databases; the view shows the human-readable `a` part (`JA4-a`).
 
 ## View
 
 ```
  ── TLS connections  /443/ ───────────────────────────────────────────
- Time      Src              Host (SNI)             Ver       JA3          Dst
- 19:42:01  192.168.1.5      google.com             TLS 1.3   deadbeefcafe  142.250.80.46
- 19:42:02  192.168.1.5      api.github.com         TLS 1.3   771,4865-486… 140.82.121.6
- 19:42:03  10.0.0.5         (no SNI)               TLS 1.2   e7d705a3286e  93.184.216.34
-                            ^                      ^         ^
-                            brand-coloured        bright     12-char prefix
-                            (google, github, ...)            of the MD5
+ Time      Src              Host (SNI)           Ver       JA3           JA4-a        Dst
+ 19:42:01  192.168.1.5      google.com           TLS 1.3   deadbeefcafe  t13d1516h2   142.250.80.46
+ 19:42:02  192.168.1.5      api.github.com       TLS 1.3   771,4865-486… t13d1517h2   140.82.121.6
+ 19:42:03  10.0.0.5         (no SNI)             TLS 1.2   e7d705a3286e  t12i1008     93.184.216.34
+                            ^                    ^         ^             ^
+                            brand-coloured      bright     12-char JA3   JA4_a prefix
+                            (google, github)               MD5 prefix    (full JA4 in JSONL)
 ```
 
 ## What's normal
@@ -63,9 +77,11 @@ restarts.
 
 ## See also
 
-- JA3 implementation: [`src/tls_log.c`](../../src/tls_log.c) — wraps
-  the embedded MD5 in [`src/md5.c`](../../src/md5.c), verified against
-  RFC 1321 test vectors.
-- Catalogue of common JA3 fingerprints:
-  [salesforce/ja3](https://github.com/salesforce/ja3).
+- JA3/JA4 implementation: [`src/tls_log.c`](../../src/tls_log.c) — wraps
+  the embedded MD5 in [`src/md5.c`](../../src/md5.c) (JA3) and SHA-256 in
+  [`src/sha256.c`](../../src/sha256.c) (JA4), verified against RFC 1321,
+  NIST, and FoxIO JA4 reference vectors.
+- Catalogues of common fingerprints:
+  [salesforce/ja3](https://github.com/salesforce/ja3),
+  [FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4).
 - ssllabs.com → "Client" / "Server" for the version landscape.

@@ -267,6 +267,71 @@ static void test_ja3_skips_grease(void) {
     ASSERT_STR(base.ja3, greased.ja3);
 }
 
+/* ── JA4 fingerprint tests ───────────────────────────────── */
+
+static void test_parse_emits_ja4(void) {
+    tls_log_entry_t e;
+    ASSERT(tls_log_parse(ja3_clienthello, (int)sizeof(ja3_clienthello),
+                         "1.1.1.1", "2.2.2.2", &e));
+    /* JA4_a derived by hand from ja3_clienthello:
+         t   — TLS over TCP
+         13  — supported_versions advertises TLS 1.3
+         d   — SNI extension present
+         01  — one non-GREASE cipher (0x003c)
+         04  — four non-GREASE exts (SNI, groups, formats, versions)
+         00  — no ALPN                                              */
+    char a[11];
+    snprintf(a, sizeof(a), "%.10s", e.ja4);
+    ASSERT_STR(a, "t13d010400");
+    /* structure: <10>_<12hex>_<12hex> = 36 chars */
+    ASSERT_EQ((int)strlen(e.ja4), 36);
+    ASSERT_EQ((int)e.ja4[10], '_');
+    ASSERT_EQ((int)e.ja4[23], '_');
+    for (int i = 11; i < 23; i++) {
+        char c = e.ja4[i];
+        ASSERT((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
+    }
+    for (int i = 24; i < 36; i++) {
+        char c = e.ja4[i];
+        ASSERT((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
+    }
+}
+
+static void test_ja4_is_deterministic(void) {
+    tls_log_entry_t a, b;
+    ASSERT(tls_log_parse(ja3_clienthello, (int)sizeof(ja3_clienthello), "x", "y", &a));
+    ASSERT(tls_log_parse(ja3_clienthello, (int)sizeof(ja3_clienthello), "p", "q", &b));
+    ASSERT_STR(a.ja4, b.ja4);
+}
+
+/* ClientHello whose supported_versions lists GREASE (0x7a7a) *before* TLS 1.3.
+ * Verifies GREASE is skipped when choosing the version — both for tls_ver and
+ * for JA4_a. No SNI, one cipher, one extension. */
+static const uint8_t tls13_grease_ver[] = {
+    0x16, 0x03, 0x01, 0x00, 0x38,       /* record, len=56 */
+    0x01, 0x00, 0x00, 0x34,             /* ClientHello, ch_len=52 */
+    0x03, 0x03,                         /* legacy_version = TLS 1.2 */
+    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,   /* random */
+    0x00,                               /* session_id_len = 0 */
+    0x00, 0x02, 0x00, 0x2f,             /* one cipher */
+    0x01, 0x00,                         /* compression */
+    0x00, 0x09,                         /* extensions_len = 9 */
+    0x00, 0x2b, 0x00, 0x05,             /* supported_versions, len 5 */
+    0x04, 0x7a, 0x7a, 0x03, 0x04,       /* list_len=4: GREASE 0x7a7a, TLS 1.3 */
+};
+
+static void test_ja4_version_skips_grease(void) {
+    tls_log_entry_t e;
+    ASSERT(tls_log_parse(tls13_grease_ver, (int)sizeof(tls13_grease_ver),
+                         "1.1.1.1", "2.2.2.2", &e));
+    /* Without GREASE-filtering the max version would be 0x7a7a → "TLS"/"00". */
+    ASSERT_STR(e.tls_ver, "TLS 1.3");
+    char a[11];
+    snprintf(a, sizeof(a), "%.10s", e.ja4);
+    ASSERT_STR(a, "t13i010100");   /* i = no SNI, 01 cipher, 01 ext */
+}
+
 /* ── tls_log_record / tls_log_snapshot tests ─────────────── */
 
 static tls_log_entry_t make_tls_entry(const char *src, const char *dst,
@@ -428,6 +493,11 @@ void run_tls_log_tests(void) {
     RUN_TEST(test_ja3_is_deterministic);
     RUN_TEST(test_ja3_differs_for_different_ciphers);
     RUN_TEST(test_ja3_skips_grease);
+
+    TEST_SUITE("tls_log JA4 fingerprint");
+    RUN_TEST(test_parse_emits_ja4);
+    RUN_TEST(test_ja4_is_deterministic);
+    RUN_TEST(test_ja4_version_skips_grease);
 
     TEST_SUITE("tls_log ring buffer");
     RUN_TEST(test_record_and_snapshot);

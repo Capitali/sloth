@@ -24,12 +24,12 @@ void view_tls_draw(const sloth_state_t *s) {
     TPRINT("\n");
 
     tui_dim();
-    TPRINT(" %-8s  %-15s  %-26s  %-7s  %-12s  %s\n",
-           "Time", "Src", "Host (SNI)", "Ver", "JA3", "Dst");
-    TPRINT(" %-8s  %-15s  %-26s  %-7s  %-12s  %s\n",
+    TPRINT(" %-8s  %-15s  %-24s  %-7s  %-12s  %-10s  %s\n",
+           "Time", "Src", "Host (SNI)", "Ver", "JA3", "JA4-a", "Dst");
+    TPRINT(" %-8s  %-15s  %-24s  %-7s  %-12s  %-10s  %s\n",
            "--------", "---------------",
-           "--------------------------", "-------",
-           "------------", "---------------");
+           "------------------------", "-------",
+           "------------", "----------", "---------------");
     tui_normal();
 
     if (s->tls_log_count == 0) {
@@ -70,10 +70,15 @@ void view_tls_draw(const sloth_state_t *s) {
         snprintf(ja3_short, sizeof(ja3_short), "%.12s",
                  e->ja3[0] ? e->ja3 : "-");
 
+        /* JA4-a: the human-readable prefix (chars before the first '_'),
+           e.g. "t13d1516h2". Full JA4 is in the JSONL log. */
+        char ja4a[11];
+        snprintf(ja4a, sizeof(ja4a), "%.10s", e->ja4[0] ? e->ja4 : "-");
+
         if (row == s->tls_log_sel) {
             tui_sel();
-            TPRINT(" %-8s  %-15.15s  %-26.26s  %-7s  %-12s  %s\n",
-                   ts_buf, e->src, host, e->tls_ver, ja3_short, e->dst);
+            TPRINT(" %-8s  %-15.15s  %-24.24s  %-7s  %-12s  %-10s  %s\n",
+                   ts_buf, e->src, host, e->tls_ver, ja3_short, ja4a, e->dst);
             tui_reset();
         } else {
             tui_dim();  TPRINT(" %-8s", ts_buf);
@@ -81,7 +86,7 @@ void view_tls_draw(const sloth_state_t *s) {
 
             /* host: no-SNI entries dimmed */
             if (!e->host[0]) tui_dim(); else tui_normal();
-            TPRINT("  %-26.26s", host);
+            TPRINT("  %-24.24s", host);
 
             /* version color: TLS 1.3 bright, old versions heat */
             if (is13)     tui_bright();
@@ -89,8 +94,9 @@ void view_tls_draw(const sloth_state_t *s) {
             else          tui_normal();
             TPRINT("  %-7s", e->tls_ver);
 
-            /* JA3 in dim phosphor */
+            /* JA3 + JA4-a in dim phosphor */
             tui_dim(); TPRINT("  %-12s", ja3_short);
+            tui_dim(); TPRINT("  %-10s", ja4a);
 
             tui_dim(); TPRINT("  %s\n", e->dst);
             tui_normal();

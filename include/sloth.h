@@ -666,6 +666,8 @@ typedef struct {
     char   host[64];    /* SNI hostname, "" if absent */
     char   tls_ver[8];  /* "TLS 1.3" "TLS 1.2" "TLS 1.1" "TLS 1.0" "TLS" */
     char   ja3[33];     /* MD5 of JA3 string, lowercase hex; "" if not computed */
+    char   ja4[37];     /* JA4 client fingerprint (FoxIO), "" if not computed.
+                           Format: <a>_<12hex>_<12hex>, e.g. t13d1516h2_...  */
     time_t ts;
 } tls_log_entry_t;
 
