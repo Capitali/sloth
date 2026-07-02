@@ -23,26 +23,41 @@ Each source contributes a bit in the `Src` flag column.
 ## View
 
 ```
- ── Devices ────────────────────────────────────────────────────
- MAC                IP               Vendor            Hostname / SSID       Src     RSI  Hits
- b8:27:eb:11:22:33  192.168.1.100    Raspberry Pi      raspberrypi           AD----  -      0
- dc:a6:32:00:00:01  192.168.1.101    Raspberry Pi      -                     A-----  -      0
- a4:b1:c2:d3:e4:f5  -                ?                 (access point)        ---B--  -42    0
- de:ad:be:ef:00:01  -                ?                 ssid:Starbucks        ----P-  -55  127
- 18:fe:34:11:22:33  192.168.1.50     Espressif         -                     A----S  -67    0
-                                                                              │││││└─ Station
-                                                                              ││││└── Probe
-                                                                              │││└─── Beacon
-                                                                              ││└──── mDNS
-                                                                              │└───── DHCP
-                                                                              └────── ARP
+ ── Devices ──────────────────────────────────────────────────────────────
+ MAC                IP               Vendor          Hostname / SSID     Src     RSI  Hits  Risk
+ b8:27:eb:11:22:33  192.168.1.100    Raspberry Pi    raspberrypi         AD----  -      0   -
+ dc:a6:32:00:00:01  192.168.1.101    Raspberry Pi    -                   A-----  -      0   5 N
+ a4:b1:c2:d3:e4:f5  -                ?               (access point)      ---B--  -42    0   40 AU
+ de:ad:be:ef:00:01  -                ?               ssid:Starbucks      ----P-  -55  127   20 PRN
+ 18:fe:34:11:22:33  192.168.1.50     Espressif       -                   A----S  -67    0   5 N
+                                                                          Src ─┘        Risk ─┘
 ```
+
+## Risk score
+
+The `Risk` column is a passive, additive score (0–100) with a compact
+reason code, heat-graded by tier: **low** 1–19, **medium** 20–39,
+**high** 40+. It surfaces unmanaged / unidentified assets at a glance —
+it is a triage nudge, not a verdict. Signals and weights (tunable in
+[`src/devices.c`](../../src/devices.c)):
+
+| Code | Reason | Weight |
+|------|--------|--------|
+| `A` | Unrecognized AP — beaconing from an unresolved vendor | 30 |
+| `U` | Unknown vendor — OUI not in the table (and MAC not randomised) | 10 |
+| `P` | Probe-only — seen probing for SSIDs but never on the LAN | 10 |
+| `R` | Randomised MAC — locally-administered; asset can't be tracked | 5 |
+| `N` | No identity — no DHCP/mDNS hostname and not an AP | 5 |
+
+So `40 AU` is an access point from unknown hardware (evil-twin / rogue
+candidate — cross-check `[t] twins`), while `20 PRN` is a MAC-randomised
+phone just passing through. A fully-identified managed host scores `-`.
 
 ## What's normal
 
 - Each known device shows multiple source flags — e.g. `AD----` for
   a wired host (ARP + DHCP) or `A----S` for a wireless client.
-- Vendor column matches your inventory.
+- Vendor column matches your inventory; **Risk `-`** (clean).
 
 ## What's suspicious
 

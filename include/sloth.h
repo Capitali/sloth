@@ -551,17 +551,26 @@ typedef struct {
 #define DEV_SRC_PROBE   (1 << 4)
 #define DEV_SRC_STA     (1 << 5)
 
+/* Device risk reasons (bitmask). Scored in src/devices.c. */
+#define RISK_UNKNOWN_VENDOR   (1 << 0)  /* OUI unresolved — unidentified hardware */
+#define RISK_RANDOMIZED_MAC   (1 << 1)  /* locally-administered MAC — not trackable */
+#define RISK_UNRECOGNIZED_AP  (1 << 2)  /* beaconing AP from an unknown vendor */
+#define RISK_PROBE_ONLY       (1 << 3)  /* probes for SSIDs but never seen on the LAN */
+#define RISK_NO_IDENTITY      (1 << 4)  /* no DHCP/mDNS hostname and not an AP */
+
 typedef struct {
-    uint8_t mac[6];
-    char    ip[46];          /* best-known IP, "" if unknown */
-    char    hostname[64];    /* DHCP/mDNS hostname, "" if unknown */
-    char    vendor[32];      /* OUI vendor short name, "" if unknown */
-    char    last_ssid[33];   /* most recent probed SSID, "" if none */
-    int     is_ap;           /* seen emitting beacons */
-    int8_t  signal_dbm;      /* most recent WiFi signal, 0 if none */
-    int     probe_count;     /* total probe frames */
-    int     sources;         /* bitmask of DEV_SRC_* */
-    time_t  last_seen;
+    uint8_t  mac[6];
+    char     ip[46];          /* best-known IP, "" if unknown */
+    char     hostname[64];    /* DHCP/mDNS hostname, "" if unknown */
+    char     vendor[32];      /* OUI vendor short name, "" if unknown */
+    char     last_ssid[33];   /* most recent probed SSID, "" if none */
+    int      is_ap;           /* seen emitting beacons */
+    int8_t   signal_dbm;      /* most recent WiFi signal, 0 if none */
+    int      probe_count;     /* total probe frames */
+    int      sources;         /* bitmask of DEV_SRC_* */
+    int      risk;            /* 0–100 composite risk score */
+    uint16_t risk_flags;      /* bitmask of RISK_* reasons */
+    time_t   last_seen;
 } device_t;
 
 /* ── Alerts ─────────────────────────────────────────────── */

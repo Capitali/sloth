@@ -6,6 +6,12 @@
 #include "views/devices.h"
 #include "filter.h"
 
+/* Risk helpers from the devices module (src/devices.h). Forward-declared
+   here because a plain #include "devices.h" would resolve to this view's
+   own header (views/devices.h) instead. */
+int  device_risk_tier(int score);
+void device_risk_code(uint16_t flags, char out[6]);
+
 #define DEV_PAGE 30
 
 static void mac_str(const uint8_t mac[6], char *out, int sz) {
@@ -41,11 +47,11 @@ void view_devices_draw(const sloth_state_t *s) {
     TPRINT("\n");
 
     tui_dim();
-    TPRINT(" %-17s  %-15s  %-16s  %-20s  %-6s  %-3s  %s\n",
-           "MAC", "IP", "Vendor", "Hostname / SSID", "Src", "RSI", "Hits");
-    TPRINT(" %-17s  %-15s  %-16s  %-20s  %-6s  %-3s  %s\n",
+    TPRINT(" %-17s  %-15s  %-16s  %-18s  %-6s  %-3s  %-4s  %s\n",
+           "MAC", "IP", "Vendor", "Hostname / SSID", "Src", "RSI", "Hits", "Risk");
+    TPRINT(" %-17s  %-15s  %-16s  %-18s  %-6s  %-3s  %-4s  %s\n",
            "-----------------", "---------------", "----------------",
-           "--------------------", "------", "---", "----");
+           "------------------", "------", "---", "----", "--------");
     tui_normal();
 
     if (s->device_count == 0) {
@@ -88,10 +94,20 @@ void view_devices_draw(const sloth_state_t *s) {
 
         int hits = d->probe_count;
 
+        /* Risk: "<score> <code>" (e.g. "40 AU"), or "-" when clean. */
+        char risk[16];
+        if (d->risk > 0) {
+            char code[6]; device_risk_code(d->risk_flags, code);
+            snprintf(risk, sizeof(risk), "%d %s", d->risk, code);
+        } else {
+            snprintf(risk, sizeof(risk), "-");
+        }
+        int tier = device_risk_tier(d->risk);
+
         if (row == s->device_sel) {
             tui_sel();
-            TPRINT(" %-17s  %-15.15s  %-16.16s  %-20.20s  %-6s  %-3s  %d\n",
-                   mac, d->ip, d->vendor, name, src, sig, hits);
+            TPRINT(" %-17s  %-15.15s  %-16.16s  %-18.18s  %-6s  %-3s  %-4d  %s\n",
+                   mac, d->ip, d->vendor, name, src, sig, hits, risk);
             tui_reset();
         } else {
             tui_dim();    TPRINT(" %-17s", mac);
@@ -103,13 +119,20 @@ void view_devices_draw(const sloth_state_t *s) {
             if (d->is_ap)             tui_heat(0.7);
             else if (d->hostname[0])  tui_bright();
             else                      tui_normal();
-            TPRINT("  %-20.20s", name);
+            TPRINT("  %-18.18s", name);
 
             tui_dim();    TPRINT("  %-6s", src);
             tui_dim();    TPRINT("  %-3s", sig);
 
             if (hits > 0) tui_heat(0.5); else tui_dim();
-            TPRINT("  %d\n", hits);
+            TPRINT("  %-4d", hits);
+
+            /* Risk score, heat-graded by tier (dim when clean). */
+            if      (tier >= 3) tui_heat(0.9);
+            else if (tier == 2) tui_heat(0.6);
+            else if (tier == 1) tui_heat(0.3);
+            else                tui_dim();
+            TPRINT("  %s\n", risk);
             tui_normal();
         }
     }

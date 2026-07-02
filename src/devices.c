@@ -126,6 +126,65 @@ static void merge_stas(const sloth_state_t *s, device_t *dev, int *n, time_t now
     }
 }
 
+/* ── Risk scoring ────────────────────────────────────────────
+ * Passive, transparent, additive. Weights are tunable constants; each
+ * contributing signal is also recorded as a RISK_* flag so the view and
+ * JSONL can explain the score. Deliberately conservative so ubiquitous
+ * benign devices (MAC-randomised phones) land in "medium", not "high". */
+
+#define W_UNKNOWN_VENDOR   10
+#define W_RANDOMIZED_MAC    5
+#define W_UNRECOGNIZED_AP  30
+#define W_PROBE_ONLY       10
+#define W_NO_IDENTITY       5
+
+int device_risk_score(const device_t *d, uint16_t *flags) {
+    int      score = 0;
+    uint16_t f     = 0;
+    if (!d) { if (flags) *flags = 0; return 0; }
+
+    int random_mac = (d->mac[0] & 0x02) != 0;   /* locally-administered bit */
+    int known_vendor = d->vendor[0] != '\0';
+
+    if (random_mac) { f |= RISK_RANDOMIZED_MAC; score += W_RANDOMIZED_MAC; }
+
+    /* Unknown vendor only counts when not already explained by a randomised
+     * MAC (those never resolve an OUI, so it would double-count). */
+    if (!known_vendor && !random_mac) {
+        f |= RISK_UNKNOWN_VENDOR; score += W_UNKNOWN_VENDOR;
+    }
+    if (d->is_ap && !known_vendor) {
+        f |= RISK_UNRECOGNIZED_AP; score += W_UNRECOGNIZED_AP;
+    }
+    if (d->sources == DEV_SRC_PROBE) {          /* probing only, never on LAN */
+        f |= RISK_PROBE_ONLY; score += W_PROBE_ONLY;
+    }
+    if (!d->hostname[0] && !d->is_ap) {
+        f |= RISK_NO_IDENTITY; score += W_NO_IDENTITY;
+    }
+
+    if (score > 100) score = 100;
+    if (flags) *flags = f;
+    return score;
+}
+
+int device_risk_tier(int score) {
+    if (score <= 0)  return 0;
+    if (score < 20)  return 1;
+    if (score < 40)  return 2;
+    return 3;
+}
+
+void device_risk_code(uint16_t flags, char out[6]) {
+    int p = 0;
+    if (flags & RISK_UNRECOGNIZED_AP) out[p++] = 'A';
+    if (flags & RISK_PROBE_ONLY)      out[p++] = 'P';
+    if (flags & RISK_UNKNOWN_VENDOR)  out[p++] = 'U';
+    if (flags & RISK_RANDOMIZED_MAC)  out[p++] = 'R';
+    if (flags & RISK_NO_IDENTITY)     out[p++] = 'N';
+    out[p] = '\0';
+}
+
 /* ── Public ──────────────────────────────────────────────── */
 
 void devices_update(sloth_state_t *s) {
@@ -154,6 +213,10 @@ void devices_update(sloth_state_t *s) {
             buf[max] = tmp;
         }
     }
+
+    /* Score each device once all attributes are merged. */
+    for (int i = 0; i < n; i++)
+        buf[i].risk = device_risk_score(&buf[i], &buf[i].risk_flags);
 
     for (int i = 0; i < n; i++) s->devices[i] = buf[i];
     s->device_count = n;

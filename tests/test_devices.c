@@ -175,6 +175,94 @@ static void test_view_nav(void) {
     ASSERT_EQ(s.device_sel, 0);
 }
 
+/* ── Risk scoring ────────────────────────────────────────── */
+
+/* A fully-identified managed host scores zero. */
+static void test_risk_managed_host_is_zero(void) {
+    device_t d; memset(&d, 0, sizeof(d));
+    d.mac[0] = 0xb8;                    /* real (universally-administered) OUI */
+    snprintf(d.vendor,   sizeof(d.vendor),   "Apple");
+    snprintf(d.hostname, sizeof(d.hostname), "macbook");
+    d.sources = DEV_SRC_ARP | DEV_SRC_DHCP;
+    uint16_t f; int r = device_risk_score(&d, &f);
+    ASSERT_EQ(r, 0);
+    ASSERT_EQ((int)f, 0);
+    ASSERT_EQ(device_risk_tier(r), 0);
+}
+
+/* An access point from an unresolved vendor is high risk. */
+static void test_risk_unrecognized_ap_is_high(void) {
+    device_t d; memset(&d, 0, sizeof(d));
+    d.mac[0] = 0x00;                    /* real MAC, but vendor unresolved */
+    d.is_ap = 1;
+    d.sources = DEV_SRC_BEACON;
+    uint16_t f; int r = device_risk_score(&d, &f);
+    /* UNRECOGNIZED_AP (30) + UNKNOWN_VENDOR (10) = 40 */
+    ASSERT_EQ(r, 40);
+    ASSERT((f & RISK_UNRECOGNIZED_AP) != 0);
+    ASSERT((f & RISK_UNKNOWN_VENDOR) != 0);
+    ASSERT_EQ(device_risk_tier(r), 3);
+    char code[6]; device_risk_code(f, code);
+    ASSERT_STR(code, "AU");
+}
+
+/* A MAC-randomised phone that only probes lands in medium, not high. */
+static void test_risk_random_mac_probe_is_medium(void) {
+    device_t d; memset(&d, 0, sizeof(d));
+    d.mac[0] = 0x02;                    /* locally-administered (randomised) */
+    d.sources = DEV_SRC_PROBE;          /* probing only, never on the LAN */
+    uint16_t f; int r = device_risk_score(&d, &f);
+    /* RANDOMIZED_MAC (5) + PROBE_ONLY (10) + NO_IDENTITY (5) = 20.
+     * UNKNOWN_VENDOR must NOT be added (randomisation explains it). */
+    ASSERT_EQ(r, 20);
+    ASSERT((f & RISK_RANDOMIZED_MAC) != 0);
+    ASSERT((f & RISK_PROBE_ONLY) != 0);
+    ASSERT_EQ((int)(f & RISK_UNKNOWN_VENDOR), 0);
+    ASSERT_EQ(device_risk_tier(r), 2);
+}
+
+/* Unknown vendor on a hostnamed LAN host is only a low nudge. */
+static void test_risk_unknown_vendor_is_low(void) {
+    device_t d; memset(&d, 0, sizeof(d));
+    d.mac[0] = 0x00;
+    snprintf(d.hostname, sizeof(d.hostname), "printer");
+    d.sources = DEV_SRC_ARP;
+    uint16_t f; int r = device_risk_score(&d, &f);
+    ASSERT_EQ(r, 10);                   /* UNKNOWN_VENDOR only */
+    ASSERT_EQ(device_risk_tier(r), 1);
+    char code[6]; device_risk_code(f, code);
+    ASSERT_STR(code, "U");
+}
+
+static void test_risk_tier_thresholds(void) {
+    ASSERT_EQ(device_risk_tier(0),   0);
+    ASSERT_EQ(device_risk_tier(19),  1);
+    ASSERT_EQ(device_risk_tier(20),  2);
+    ASSERT_EQ(device_risk_tier(39),  2);
+    ASSERT_EQ(device_risk_tier(40),  3);
+    ASSERT_EQ(device_risk_tier(100), 3);
+}
+
+static void test_risk_null_and_empty_code(void) {
+    ASSERT_EQ(device_risk_score(NULL, NULL), 0);
+    char code[6]; device_risk_code(0, code);
+    ASSERT_STR(code, "");
+}
+
+/* devices_update must populate each device's risk field via the same fn. */
+static void test_devices_update_populates_risk(void) {
+    sloth_state_t s; memset(&s, 0, sizeof(s));
+    uint8_t mac[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 };  /* randomised */
+    add_probe(&s, mac, "cafe-wifi", 3);
+    devices_update(&s);
+    ASSERT_EQ(s.device_count, 1);
+    int idx = find_by_mac(&s, mac);
+    ASSERT(idx >= 0);
+    ASSERT_EQ(s.devices[idx].risk,
+              device_risk_score(&s.devices[idx], NULL));
+    ASSERT(s.devices[idx].risk > 0);   /* randomised, probe-only → nonzero */
+}
+
 void run_devices_tests(void) {
     TEST_SUITE("devices upsert");
     RUN_TEST(test_empty_state_yields_zero_devices);
@@ -188,6 +276,15 @@ void run_devices_tests(void) {
     RUN_TEST(test_arp_and_probe_share_one_device);
     RUN_TEST(test_distinct_macs_create_distinct_devices);
     RUN_TEST(test_zero_mac_skipped);
+
+    TEST_SUITE("devices risk scoring");
+    RUN_TEST(test_risk_managed_host_is_zero);
+    RUN_TEST(test_risk_unrecognized_ap_is_high);
+    RUN_TEST(test_risk_random_mac_probe_is_medium);
+    RUN_TEST(test_risk_unknown_vendor_is_low);
+    RUN_TEST(test_risk_tier_thresholds);
+    RUN_TEST(test_risk_null_and_empty_code);
+    RUN_TEST(test_devices_update_populates_risk);
 
     TEST_SUITE("view_devices");
     RUN_TEST(test_view_draw_empty);
