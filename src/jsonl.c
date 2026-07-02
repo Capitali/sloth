@@ -3,6 +3,7 @@
 #include <time.h>
 #include <pthread.h>
 #include "jsonl.h"
+#include "attack_map.h"
 #include "bandwidth.h"
 #include "data_socket.h"
 #include "formatter.h"
@@ -244,6 +245,7 @@ void jsonl_emit_alert(const alert_t *a) {
     kv_int(buf, LINEBUF, &off, "sev",   (int)a->sev);
     kv_int(buf, LINEBUF, &off, "ty",    (int)a->type);
     kv_int(buf, LINEBUF, &off, "count", a->count);
+    kv_str(buf, LINEBUF, &off, "attack", attack_technique_id(a->type));
     end_obj(buf, LINEBUF, &off);
     emit_line(buf);
 }

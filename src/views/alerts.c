@@ -2,6 +2,7 @@
 #include <string.h>
 #include <time.h>
 #include "sloth.h"
+#include "attack_map.h"
 #include "tui.h"
 #include "views/alerts.h"
 #include "../alerts.h"
@@ -95,6 +96,8 @@ static void draw_alert_detail(const sloth_state_t *s) {
     TPRINT("  %s  %s\n", sev_label(a->sev), a->title);
 
     tui_dim();   TPRINT("  Key:        "); tui_normal(); TPRINT("%s\n", a->key);
+    tui_dim();   TPRINT("  ATT&CK:     "); tui_normal();
+    TPRINT("%s %s\n", attack_technique_id(a->type), attack_technique_name(a->type));
     tui_dim();   TPRINT("  Hits:       "); tui_bright(); TPRINT("%d\n", a->count);
 
     char ts1[32], ts2[32];

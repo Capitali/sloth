@@ -43,6 +43,12 @@ below):
 | `DNS_TUNNEL`     | CRIT | dnscat2 / iodine signature in DNS traffic | src / 53 |
 | `ATTACK_TOOL_UA` | CRIT | HTTP User-Agent matches known offensive tooling | src / 80 |
 | `CLEARTEXT_CREDS`| CRIT | credentials / login over a cleartext protocol (HTTP Basic, FTP, POP3, IMAP, SMTP AUTH, Telnet) | server / port |
+
+Every alert carries an indicative **MITRE ATT&CK** technique (e.g. `SSH_BRUTE_FORCE`
+→ `T1110 Brute Force`, `CLEARTEXT_CREDS` → `T1040 Network Sniffing`). It shows on the
+alert detail panel (Enter) and in the JSONL log (`"attack"` key). Mapping lives in
+[`src/attack_map.c`](../../src/attack_map.c) — a best-fit triage label, not a formal
+classification.
 | `ATTACK_PATH`    | CRIT | HTTP path matches known exploit signature | src / 80 |
 
 ## Cross-panel coloring
