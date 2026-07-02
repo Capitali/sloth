@@ -236,7 +236,7 @@ static sloth_state_t make_state_with_ifaces(int n) {
 void test_toggle_hide(void) {
     sloth_state_t s = make_state_with_ifaces(2);
     s.iface_sel = 0;   /* eth0 selected */
-    view_iface_key(&s, 't');
+    view_iface_key(&s, ' ');
     ASSERT_EQ(s.iface_hidden_count, 1);
     ASSERT_STR(s.iface_hidden[0], "eth0");
 }
@@ -244,8 +244,8 @@ void test_toggle_hide(void) {
 void test_toggle_unhide(void) {
     sloth_state_t s = make_state_with_ifaces(2);
     s.iface_sel = 0;
-    view_iface_key(&s, 't');   /* hide eth0 */
-    view_iface_key(&s, 't');   /* unhide eth0 */
+    view_iface_key(&s, ' ');   /* hide eth0 */
+    view_iface_key(&s, ' ');   /* unhide eth0 */
     ASSERT_EQ(s.iface_hidden_count, 0);
 }
 
@@ -269,7 +269,7 @@ void test_toggle_navigation(void) {
 void test_toggle_hides_selected(void) {
     sloth_state_t s = make_state_with_ifaces(3);
     view_iface_key(&s, SLOTH_KEY_DOWN);   /* sel = 1 (wlan0) */
-    view_iface_key(&s, 't');
+    view_iface_key(&s, ' ');
     ASSERT_EQ(s.iface_hidden_count, 1);
     ASSERT_STR(s.iface_hidden[0], "wlan0");
 }

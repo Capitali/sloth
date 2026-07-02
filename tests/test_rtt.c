@@ -161,7 +161,7 @@ static void test_sort_cycles_include_rtt(void) {
     memset(&s, 0, sizeof(s));
     s.conn_sort   = CONN_SORT_BW;
     s.conn_filter = CONN_FILTER_ALL;
-    view_conns_key(&s, 's');
+    view_conns_key(&s, 'y');
     ASSERT_EQ((int)s.conn_sort, (int)CONN_SORT_RTT);
 }
 
@@ -170,7 +170,7 @@ static void test_sort_wraps_after_rtt(void) {
     memset(&s, 0, sizeof(s));
     s.conn_sort   = CONN_SORT_RTT;
     s.conn_filter = CONN_FILTER_ALL;
-    view_conns_key(&s, 's');
+    view_conns_key(&s, 'y');
     ASSERT_EQ((int)s.conn_sort, (int)CONN_SORT_STATE);
 }
 

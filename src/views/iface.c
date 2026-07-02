@@ -319,7 +319,7 @@ void view_iface_draw(const sloth_state_t *s) {
 
     tui_dim();
     mvprintw(getmaxy(stdscr) - 1, 0,
-             " ↑↓ navigate   t toggle hidden   m scan   Enter detail   %d interface%s",
+             " ↑↓ navigate   Space hide   c capture-iface   Enter detail   %d interface%s",
              s->iface_count, s->iface_count == 1 ? "" : "s");
     tui_normal();
 
@@ -388,7 +388,7 @@ void view_iface_draw(const sloth_state_t *s) {
     }
 
     tui_dim();
-    printf("\n  ↑↓ navigate   t toggle hidden   m scan   Enter detail   %d interface%s\n",
+    printf("\n  ↑↓ navigate   Space hide   c capture-iface   Enter detail   %d interface%s\n",
            s->iface_count, s->iface_count == 1 ? "" : "s");
     tui_normal();
 #endif
@@ -407,7 +407,7 @@ void view_iface_key(sloth_state_t *s, int key) {
         if (s->iface_count > 0) s->iface_graph = 1;
         break;
 
-    case 'm': case 'M':
+    case 'c': case 'C':   /* set this iface as the monitor/capture iface */
         if (s->iface_count > 0)
             probe_set_iface(s, s->ifaces[s->iface_sel].name);
         break;
@@ -421,7 +421,7 @@ void view_iface_key(sloth_state_t *s, int key) {
             s->iface_sel++;
         break;
 
-    case 't': case 'T': {
+    case ' ': {           /* Space toggles this iface's hidden election */
         if (s->iface_count == 0) break;
         const char *name = s->ifaces[s->iface_sel].name;
 

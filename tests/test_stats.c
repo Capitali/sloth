@@ -81,7 +81,7 @@ static void test_r_key_clears_init(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     s.stats_init = 1;
-    view_stats_key(&s, 'r');
+    view_stats_key(&s, 'c');
     ASSERT_EQ(s.stats_init, 0);
 }
 
@@ -89,7 +89,7 @@ static void test_R_key_clears_init(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     s.stats_init = 1;
-    view_stats_key(&s, 'R');
+    view_stats_key(&s, 'C');
     ASSERT_EQ(s.stats_init, 0);
 }
 

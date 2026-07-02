@@ -176,7 +176,7 @@ void view_stats_draw(const sloth_state_t *s) {
     tui_dim();    TPRINT("  uptime: ");
     tui_bright(); TPRINT("%s", upbuf);
 #ifndef WITH_NCURSES
-    tui_dim(); TPRINT("  [r] reset");
+    tui_dim(); TPRINT("  [c] reset");
 #endif
     TPRINT("\n");
 
@@ -282,7 +282,7 @@ void view_stats_draw(const sloth_state_t *s) {
 
 void view_stats_key(sloth_state_t *s, int key) {
     switch (key) {
-    case 'r': case 'R':
+    case 'c': case 'C':   /* reset baseline ('r' is the global DNS switch) */
         s->stats_init = 0;   /* next poll_data call re-takes baseline */
         break;
     default:

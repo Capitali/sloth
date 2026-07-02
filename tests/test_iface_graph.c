@@ -70,7 +70,7 @@ static void test_graph_keys_absorbed_in_graph_mode(void) {
     ASSERT_EQ(s.iface_sel, 1);
     view_iface_key(&s, SLOTH_KEY_UP);
     ASSERT_EQ(s.iface_sel, 1);
-    view_iface_key(&s, 't');
+    view_iface_key(&s, ' ');
     ASSERT_EQ(s.iface_hidden_count, 0);
 }
 
@@ -197,15 +197,15 @@ static void test_scan_key_m_no_crash(void) {
     sloth_state_t s = make_state(2);
     s.iface_sel = 1;
     /* probe_set_iface is a no-op in test build (no WITH_PCAP); must not crash */
-    view_iface_key(&s, 'm');
-    view_iface_key(&s, 'M');
+    view_iface_key(&s, 'c');
+    view_iface_key(&s, 'C');
     ASSERT(1);
 }
 
 static void test_scan_key_m_no_crash_no_ifaces(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_iface_key(&s, 'm');
+    view_iface_key(&s, 'c');
     ASSERT(1);
 }
 

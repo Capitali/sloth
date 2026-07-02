@@ -167,7 +167,7 @@ void view_conns_draw(const sloth_state_t *s) {
     tui_dim();  TPRINT("  [n] ");
     tui_bright(); TPRINT("%s", s->dns_enabled ? "names" : "numeric");
 #ifndef WITH_NCURSES
-    tui_dim(); TPRINT("  [s]ort [f]ilter");
+    tui_dim(); TPRINT("  [y] sort  [f] filter");
 #endif
     TPRINT("\n");
 
@@ -326,7 +326,7 @@ void view_conns_draw(const sloth_state_t *s) {
 
 void view_conns_key(sloth_state_t *s, int key) {
     switch (key) {
-    case 's': case 'S':
+    case 'y': case 'Y':   /* cycle sort ('s' is the global SSDP switch) */
         s->conn_sort = (conn_sort_t)((s->conn_sort + 1) % CONN_SORT_COUNT);
         conn_rebuild_idx(s);
         break;

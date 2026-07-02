@@ -203,9 +203,9 @@ void test_key_sort_cycles(void) {
     s.conn_sort = CONN_SORT_STATE;
     conn_rebuild_idx(&s);
 
-    /* pressing 's' CONN_SORT_COUNT times wraps back to the start */
+    /* pressing 'y' (sort) CONN_SORT_COUNT times wraps back to the start */
     for (int i = 0; i < (int)CONN_SORT_COUNT; i++)
-        view_conns_key(&s, 's');
+        view_conns_key(&s, 'y');
     ASSERT_EQ((int)s.conn_sort, (int)CONN_SORT_STATE);
 }
 

@@ -63,8 +63,11 @@ void view_help_draw(const sloth_state_t *s) {
     key_row("up/dn", "navigate rows",
             "c",     "clear log",
             "",      "");
-    key_row("t",     "iface: toggle visible",
-            "",      "",
+    key_row("space", "toggle: iface hide / packets pause",
+            "c",     "clear log / iface capture / stats reset",
+            "f",     "filter (conns / packets)");
+    key_row("y",     "sort (connections)",
+            "z",     "save pcap (packets)",
             "",      "");
 
     section("Command line");

@@ -138,7 +138,7 @@ void view_packets_draw(const sloth_state_t *s) {
     tui_dim(); TPRINT("  [n] ");
     tui_bright(); TPRINT("%s", s->dns_enabled ? "names" : "numeric");
 #ifndef WITH_NCURSES
-    tui_dim(); TPRINT("  [p]ause  [/] filter  [x] clear  [w] save  [up/dn] navigate");
+    tui_dim(); TPRINT("  [Space] pause  [f] filter  [c] clear  [z] save  [up/dn] navigate");
 #endif
     TPRINT("\n");
 
@@ -358,19 +358,19 @@ void view_packets_key(sloth_state_t *s, int key) {
     case '\r': case '\n':
         if (s->pkt_paused && count > 0) s->pkt_detail = 1;
         break;
-    case '/': case 'f': case 'F':
+    case 'f': case 'F':   /* set BPF filter ('/' is the global view-filter) */
         s->pkt_filter_mode = 1;
         s->pkt_filter_len  = (int)strlen(s->pkt_filter);
         memcpy(s->pkt_filter_buf, s->pkt_filter, (size_t)s->pkt_filter_len + 1);
         break;
-    case 'x': case 'X': {
+    case 'c': case 'C': {   /* clear the BPF filter ('x' is the global Twins switch) */
         char err[128] = "";
         capture_set_filter("", err, sizeof(err));
         s->pkt_filter[0]     = '\0';
         s->pkt_filter_err[0] = '\0';
         break;
     }
-    case 'p': case 'P': case ' ':
+    case ' ':   /* pause/resume ('p' is the global NTP switch) */
         s->pkt_paused = !s->pkt_paused;
         s->pkt_sel = count > 0 ? count - 1 : 0;
         break;
@@ -380,7 +380,7 @@ void view_packets_key(sloth_state_t *s, int key) {
     case SLOTH_KEY_DOWN:
         if (s->pkt_paused && count > 0 && s->pkt_sel < count - 1) s->pkt_sel++;
         break;
-    case 'w': case 'W': {
+    case 'z': case 'Z': {   /* save pcap ('w' is the global Assoc switch) */
         char path[128] = "";
         int n = pcap_export(s, path, sizeof(path));
         if (n < 0)

@@ -161,7 +161,7 @@ static void test_w_key_sets_export_msg(void) {
     memset(&s, 0, sizeof(s));
     push_raw_pkt(&s, 3001, 0xFF, 10);
     ASSERT_EQ(s.pkt_export_msg[0], '\0');
-    view_packets_key(&s, 'w');
+    view_packets_key(&s, 'z');
     ASSERT(s.pkt_export_msg[0] != '\0');
     /* extract filename from message ("saved N pkts -> FNAME") */
     const char *arrow = strstr(s.pkt_export_msg, "-> ");

@@ -30,10 +30,10 @@ void test_pause_toggle(void) {
     push_packets(&s, 5);
     ASSERT_EQ(s.pkt_paused, 0);
 
-    view_packets_key(&s, 'p');
+    view_packets_key(&s, ' ');
     ASSERT_EQ(s.pkt_paused, 1);
 
-    view_packets_key(&s, 'p');
+    view_packets_key(&s, ' ');
     ASSERT_EQ(s.pkt_paused, 0);
 }
 
@@ -54,7 +54,7 @@ void test_pause_jumps_to_newest(void) {
     push_packets(&s, 10);
     s.pkt_sel = 0;  /* at oldest */
 
-    view_packets_key(&s, 'p');  /* pause → jump to newest */
+    view_packets_key(&s, ' ');  /* pause → jump to newest */
     ASSERT_EQ(s.pkt_sel, 9);
 }
 
@@ -136,7 +136,7 @@ void test_filter_slash_enters_mode(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     ASSERT_EQ(s.pkt_filter_mode, 0);
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     ASSERT_EQ(s.pkt_filter_mode, 1);
 }
 
@@ -151,7 +151,7 @@ void test_filter_prefills_active_filter(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     strncpy(s.pkt_filter, "port 80", sizeof(s.pkt_filter) - 1);
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     s.pkt_filter_buf[s.pkt_filter_len] = '\0';
     ASSERT_EQ(strcmp(s.pkt_filter_buf, "port 80"), 0);
     ASSERT_EQ(s.pkt_filter_len, 7);
@@ -160,7 +160,7 @@ void test_filter_prefills_active_filter(void) {
 void test_filter_type_appends_chars(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     view_packets_key(&s, 'p');
     view_packets_key(&s, 'o');
     view_packets_key(&s, 'r');
@@ -173,7 +173,7 @@ void test_filter_type_appends_chars(void) {
 void test_filter_backspace_removes_char(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     view_packets_key(&s, 'a');
     view_packets_key(&s, 'b');
     ASSERT_EQ(s.pkt_filter_len, 2);
@@ -184,7 +184,7 @@ void test_filter_backspace_removes_char(void) {
 void test_filter_backspace_at_zero_is_noop(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     ASSERT_EQ(s.pkt_filter_len, 0);
     view_packets_key(&s, SLOTH_KEY_BACKSPACE);
     ASSERT_EQ(s.pkt_filter_len, 0);
@@ -194,8 +194,8 @@ void test_filter_esc_cancels(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     strncpy(s.pkt_filter, "port 80", sizeof(s.pkt_filter) - 1);
-    view_packets_key(&s, '/');
-    view_packets_key(&s, 'x');
+    view_packets_key(&s, 'f');
+    view_packets_key(&s, 'c');
     view_packets_key(&s, '\033');
     ASSERT_EQ(s.pkt_filter_mode, 0);
     /* active filter unchanged */
@@ -205,7 +205,7 @@ void test_filter_esc_cancels(void) {
 void test_filter_enter_applies(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     view_packets_key(&s, 'p');
     view_packets_key(&s, '4');
     /* Enter — no pcap handle, so capture_set_filter is a no-op stub */
@@ -220,9 +220,9 @@ void test_filter_normal_keys_blocked_in_mode(void) {
     memset(&s, 0, sizeof(s));
     push_packets(&s, 5);
     s.pkt_paused = 0;
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     /* 'p' should add to buffer, not toggle pause */
-    view_packets_key(&s, 'p');
+    view_packets_key(&s, ' ');
     ASSERT_EQ(s.pkt_paused, 0);
     ASSERT_EQ(s.pkt_filter_len, 1);
 }
@@ -230,7 +230,7 @@ void test_filter_normal_keys_blocked_in_mode(void) {
 void test_filter_buf_limit(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     /* fill to max (255 chars) */
     for (int i = 0; i < 300; i++)
         view_packets_key(&s, 'a');
@@ -241,7 +241,7 @@ void test_filter_clear_x(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     strncpy(s.pkt_filter, "port 443", sizeof(s.pkt_filter) - 1);
-    view_packets_key(&s, 'x');
+    view_packets_key(&s, 'c');
     ASSERT_EQ(s.pkt_filter[0], '\0');
     ASSERT_EQ(s.pkt_filter_err[0], '\0');
 }
@@ -250,7 +250,7 @@ void test_filter_draw_in_filter_mode(void) {
     sloth_state_t s;
     memset(&s, 0, sizeof(s));
     push_packets(&s, 3);
-    view_packets_key(&s, '/');
+    view_packets_key(&s, 'f');
     view_packets_key(&s, 'u');
     view_packets_draw(&s);
     ASSERT(1);
