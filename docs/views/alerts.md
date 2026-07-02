@@ -42,6 +42,7 @@ below):
 | `KARMA_AP`       | CRIT | AP answers AssocResp to every probed SSID | — (L2 only) |
 | `DNS_TUNNEL`     | CRIT | dnscat2 / iodine signature in DNS traffic | src / 53 |
 | `ATTACK_TOOL_UA` | CRIT | HTTP User-Agent matches known offensive tooling | src / 80 |
+| `CLEARTEXT_CREDS`| CRIT | credentials / login over a cleartext protocol (HTTP Basic, FTP, POP3, IMAP, SMTP AUTH, Telnet) | server / port |
 | `ATTACK_PATH`    | CRIT | HTTP path matches known exploit signature | src / 80 |
 
 ## Cross-panel coloring

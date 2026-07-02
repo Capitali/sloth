@@ -48,6 +48,7 @@
 #include "dhcp_snoop.h"
 #include "ndp_snoop.h"
 #include "smb_snoop.h"
+#include "cleartext_snoop.h"
 #include "kerb_snoop.h"
 #include "ldap_snoop.h"
 #include "bgp_snoop.h"
@@ -112,6 +113,7 @@ static void poll_data(sloth_state_t *s) {
     dhcp_snoop_snapshot(s);
     ndp_snoop_snapshot(s);
     smb_snoop_snapshot(s);
+    cleartext_snoop_snapshot(s);
     kerb_snoop_snapshot(s);
     ldap_snoop_snapshot(s);
     bgp_snoop_snapshot(s);

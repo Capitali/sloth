@@ -16,6 +16,7 @@ int  jsonl_is_open(void);
 void jsonl_emit_dns  (const dns_log_entry_t  *e);
 void jsonl_emit_tls  (const tls_log_entry_t  *e);
 void jsonl_emit_quic (const quic_log_entry_t *e);
+void jsonl_emit_cleartext(const cleartext_cred_t *e);
 void jsonl_emit_http (const http_log_entry_t *e);
 void jsonl_emit_ntp  (const ntp_log_entry_t  *e);
 void jsonl_emit_icmp (const icmp_log_entry_t *e);

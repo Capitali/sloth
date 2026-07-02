@@ -31,6 +31,7 @@ SRCS = src/main.c          \
        src/dhcp_snoop.c    \
        src/ndp_snoop.c     \
        src/smb_snoop.c     \
+       src/cleartext_snoop.c \
        src/kerb_snoop.c    \
        src/ldap_snoop.c    \
        src/bgp_snoop.c     \
@@ -237,6 +238,8 @@ TEST_SRCS = tests/main_test.c          \
             tests/test_ndp_snoop.c         \
             src/smb_snoop.c                \
             tests/test_smb_snoop.c         \
+            src/cleartext_snoop.c          \
+            tests/test_cleartext_snoop.c   \
             src/kerb_snoop.c               \
             tests/test_kerb_snoop.c        \
             src/ldap_snoop.c               \

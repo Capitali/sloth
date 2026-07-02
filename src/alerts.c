@@ -966,6 +966,37 @@ static void rule_smb1_use(const sloth_state_t *s, time_t now) {
     }
 }
 
+/* Credentials or a login carried over a cleartext protocol (HTTP Basic,
+ * FTP, POP3, IMAP, SMTP AUTH, Telnet). Anyone on-path — a rogue AP, a
+ * span port, an ARP-spoofer — reads these directly. One alert per
+ * (client, server, port, proto, user). Passwords are never captured. */
+static void rule_cleartext_creds(const sloth_state_t *s, time_t now) {
+    for (int i = 0; i < s->cleartext_cred_count; i++) {
+        const cleartext_cred_t *e = &s->cleartext_creds[i];
+
+        char key[ALERT_KEY_LEN];
+        snprintf(key, sizeof(key), "cleartext:%.15s>%.15s:%u:%.6s:%.20s",
+                 e->client_ip, e->server_ip, (unsigned)e->server_port,
+                 e->proto, e->user);
+        char detail[ALERT_DETAIL_LEN];
+        if (e->user[0])
+            snprintf(detail, sizeof(detail),
+                     "%s login for '%s' sent in the clear %s -> %s:%u%s. "
+                     "Anyone on-path can read it; move this service to TLS.",
+                     e->proto, e->user, e->client_ip, e->server_ip,
+                     (unsigned)e->server_port,
+                     e->has_password ? " (password also on the wire)" : "");
+        else
+            snprintf(detail, sizeof(detail),
+                     "%s (cleartext protocol) in use %s -> %s:%u. Session and "
+                     "any credentials are exposed on-path; migrate off %s.",
+                     e->proto, e->client_ip, e->server_ip,
+                     (unsigned)e->server_port, e->proto);
+        fire(ALERT_TYPE_CLEARTEXT_CREDS, ALERT_SEV_CRIT,
+             "CLEARTEXT_CREDS", detail, key, e->server_ip, e->server_port, now);
+    }
+}
+
 /* Kerberos pre-auth burst: ≥ KERB_PREAUTH_BURST_THRESHOLD failed
  * pre-auth attempts from a single source. Password-spray campaigns
  * iterate one password across many usernames and produce a clean
@@ -1352,6 +1383,7 @@ void alerts_update(sloth_state_t *s) {
     rule_rogue_dhcp(s, now);
     rule_rogue_ra(s, now);
     rule_smb1_use(s, now);
+    rule_cleartext_creds(s, now);
     rule_kerb_preauth_burst(s, now);
     rule_ldap_search_flood(s, now);
     rule_bgp_notification_burst(s, now);

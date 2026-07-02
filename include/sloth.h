@@ -440,6 +440,22 @@ typedef struct {
     int      count;
 } smb_session_t;
 
+/* Cleartext credential / plaintext-auth exposure (see src/cleartext_snoop.c).
+ * Passwords are deliberately NOT stored — only that one was on the wire. */
+#define MAX_CLEARTEXT_CREDS 64
+
+typedef struct {
+    char     client_ip[46];
+    char     server_ip[46];
+    uint16_t server_port;
+    char     proto[8];           /* HTTP FTP POP3 IMAP SMTP TELNET */
+    char     user[64];           /* username seen in the clear, "" if none */
+    int      has_password;       /* 1 if a password token was also on the wire */
+    time_t   first_seen;
+    time_t   last_seen;
+    int      count;
+} cleartext_cred_t;
+
 /* ── IPv6 NDP Router Advertisement tracking ─────────────── */
 /* RFC 4861 §4.2 Router Advertisement (ICMPv6 type 134).
  *
@@ -621,6 +637,7 @@ typedef enum {
     ALERT_TYPE_ATTACK_TOOL_UA,
     ALERT_TYPE_ATTACK_PATH,
     ALERT_TYPE_WEAK_TLS,
+    ALERT_TYPE_CLEARTEXT_CREDS,
     ALERT_TYPE_COUNT,
 } alert_type_t;
 
@@ -1182,6 +1199,9 @@ typedef struct {
     /* ── SMB observation table ───────────────────────────── */
     smb_session_t  smb_sessions[MAX_SMB_SESSIONS];
     int            smb_session_count;
+
+    cleartext_cred_t cleartext_creds[MAX_CLEARTEXT_CREDS];
+    int              cleartext_cred_count;
 
     /* ── Kerberos observation table ──────────────────────── */
     kerb_event_t   kerb_events[MAX_KERB_EVENTS];

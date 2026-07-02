@@ -19,6 +19,7 @@
 #include "dhcp_snoop.h"
 #include "ndp_snoop.h"
 #include "smb_snoop.h"
+#include "cleartext_snoop.h"
 #include "kerb_snoop.h"
 #include "ldap_snoop.h"
 #include "bgp_snoop.h"
@@ -65,6 +66,19 @@ static void try_http(const uint8_t *tp, int tlen, packet_info_t *pkt) {
     if (entry.host[0]) dns_set_resolved(pkt->dst, entry.host);
     snprintf(pkt->info, sizeof(pkt->info), "HTTP %.54s", entry.host[0] ? entry.host : "?");
     http_log_record(&entry);
+}
+
+/* Cleartext credential / plaintext-auth exposure on the classic
+ * plaintext service ports. Gated on dst_port so only the client->server
+ * direction (where credentials travel) is inspected. */
+static void try_cleartext(const uint8_t *tp, int tlen, packet_info_t *pkt) {
+    int tcp_hdr = (tp[12] >> 4) * 4;
+    if (tcp_hdr < 20 || tcp_hdr > tlen) return;
+    int pay_len = tlen - tcp_hdr;
+    if (pay_len < 3) return;
+    cleartext_observe(pkt->src, pkt->src_port,
+                      pkt->dst, pkt->dst_port,
+                      tp + tcp_hdr, pay_len);
 }
 
 static void try_sni(const uint8_t *tp, int tlen, packet_info_t *pkt) {
@@ -219,6 +233,12 @@ static void decode_ipv4(const uint8_t *p, int len, packet_info_t *pkt) {
             pkt->dst_port == 8080 || pkt->src_port == 8080 ||
             pkt->dst_port == 8000 || pkt->src_port == 8000)
             try_http(tp, tlen, pkt);
+        if (pkt->dst_port == 21  || pkt->dst_port == 23  ||
+            pkt->dst_port == 25  || pkt->dst_port == 110 ||
+            pkt->dst_port == 143 || pkt->dst_port == 587 ||
+            pkt->dst_port == 80  || pkt->dst_port == 8080 ||
+            pkt->dst_port == 8000 || pkt->dst_port == 8888)
+            try_cleartext(tp, tlen, pkt);
         if (pkt->dst_port == 445 || pkt->src_port == 445 ||
             pkt->dst_port == 139 || pkt->src_port == 139)
             try_smb(tp, tlen, pkt);
@@ -328,6 +348,12 @@ static void decode_ipv6(const uint8_t *p, int len, packet_info_t *pkt) {
             pkt->dst_port == 8080 || pkt->src_port == 8080 ||
             pkt->dst_port == 8000 || pkt->src_port == 8000)
             try_http(tp, tlen, pkt);
+        if (pkt->dst_port == 21  || pkt->dst_port == 23  ||
+            pkt->dst_port == 25  || pkt->dst_port == 110 ||
+            pkt->dst_port == 143 || pkt->dst_port == 587 ||
+            pkt->dst_port == 80  || pkt->dst_port == 8080 ||
+            pkt->dst_port == 8000 || pkt->dst_port == 8888)
+            try_cleartext(tp, tlen, pkt);
         if (pkt->dst_port == 445 || pkt->src_port == 445 ||
             pkt->dst_port == 139 || pkt->src_port == 139)
             try_smb(tp, tlen, pkt);

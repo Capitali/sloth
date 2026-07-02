@@ -167,6 +167,20 @@ void jsonl_emit_tls(const tls_log_entry_t *e) {
     emit_line(buf);
 }
 
+void jsonl_emit_cleartext(const cleartext_cred_t *e) {
+    if (!any_sink() || !e) return;
+    char  buf[LINEBUF]; int off = 0;
+    start_obj(buf, LINEBUF, &off, "cleartext_cred", e->last_seen);
+    kv_str(buf, LINEBUF, &off, "client", e->client_ip);
+    kv_str(buf, LINEBUF, &off, "server", e->server_ip);
+    kv_int(buf, LINEBUF, &off, "port",   (int)e->server_port);
+    kv_str(buf, LINEBUF, &off, "proto",  e->proto);
+    kv_str(buf, LINEBUF, &off, "user",   e->user);
+    kv_int(buf, LINEBUF, &off, "has_password", e->has_password ? 1 : 0);
+    end_obj(buf, LINEBUF, &off);
+    emit_line(buf);
+}
+
 void jsonl_emit_quic(const quic_log_entry_t *e) {
     if (!any_sink() || !e) return;
     char  buf[LINEBUF]; int off = 0;
