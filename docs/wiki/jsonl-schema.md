@@ -126,7 +126,7 @@ through as UTF-8.
 ### `tls`
 
 ```json
-{"type":"tls","ts":1700000001,"src":"10.0.0.5","dst":"93.184.216.34","host":"example.com","ver":"TLS 1.3","ja3":"deadbeefcafef00d00112233445566ff"}
+{"type":"tls","ts":1700000001,"src":"10.0.0.5","dst":"93.184.216.34","host":"example.com","ver":"TLS 1.3","ja3":"deadbeefcafef00d00112233445566ff","ja4":"t13d1516h2_8daaf6152771_e5627efa2ab1"}
 ```
 
 | Field  | Type   | Meaning |
@@ -136,6 +136,7 @@ through as UTF-8.
 | `host` | string | SNI hostname (empty if not present) |
 | `ver`  | string | `TLS 1.3` / `TLS 1.2` / `TLS 1.1` / `TLS 1.0` / unknown |
 | `ja3`  | string | 32-char hex JA3 fingerprint (see [[ja3-fingerprinting]]) |
+| `ja4`  | string | JA4 client fingerprint (FoxIO), `a_b_c` form; empty if not computed. See [`docs/views/tls.md`](../views/tls.md) |
 
 ### `quic`
 
@@ -172,16 +173,32 @@ through as UTF-8.
 
 `ty`, `code`, `seq`, `v6` are integers (`v6=1` for ICMPv6).
 
+### `cleartext_cred`
+
+```json
+{"type":"cleartext_cred","ts":1700000005,"client":"10.0.0.5","server":"10.0.0.9","port":21,"proto":"FTP","user":"alice","has_password":1}
+```
+
+| Field   | Type   | Meaning |
+|---------|--------|---------|
+| `client`| string | source IP sending the credential |
+| `server`| string | destination IP / service |
+| `port`  | int    | server port |
+| `proto` | string | `HTTP` / `FTP` / `POP3` / `IMAP` / `SMTP` / `TELNET` |
+| `user`  | string | username seen in the clear (empty for Telnet) |
+| `has_password` | int | 1 if a password token was also on the wire. The password itself is never captured. |
+
 ### `alert`
 
 ```json
-{"type":"alert","ts":1700000006,"title":"THREAT_DOMAIN","detail":"192.168.1.5 queried malware.testing.com (IOC ...)","key":"threat-d:malware.testing.com","sev":2,"ty":3,"count":1}
+{"type":"alert","ts":1700000006,"title":"THREAT_DOMAIN","detail":"192.168.1.5 queried malware.testing.com (IOC ...)","key":"threat-d:malware.testing.com","sev":2,"ty":3,"count":1,"attack":"T1071.004"}
 ```
 
 | Field   | Type   | Meaning |
 |---------|--------|---------|
 | `title` | string | rule name (see [[alerts]]) |
 | `detail`| string | one-line human-readable detail |
+| `attack`| string | indicative MITRE ATT&CK technique id (`-` if unmapped) |
 | `key`   | string | dedup key (`type:identifier`) |
 | `sev`   | int    | severity: **0=LOW (yellow), 1=WARN (orange), 2=CRIT (red)**. See [[alerts]] for the tier semantics. |
 | `ty`    | int    | `alert_type_t` enum value (stable per `include/sloth.h`) |
